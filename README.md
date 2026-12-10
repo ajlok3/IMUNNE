@@ -20,7 +20,7 @@ pip install -e ".[dev]"
 imunne-train --modality radial --model imunne --sample --accelerator cpu
 ```
 
-This trains for 100 epochs, which takes about a minute or two on a laptop CPU. Metrics go to `lightning_logs/`.
+This trains for 100 epochs, which takes about a minute or two on a laptop CPU. Metrics and checkpoints go to `lightning_logs/version_N/`. A checkpoint is saved after each validation, which runs every 10 epochs, so a run of fewer than 10 epochs saves none.
 
 To reconstruct a scan with a trained model:
 
@@ -29,7 +29,8 @@ from imunne.config import sample_config
 from imunne.data.dataset import MRIDataset
 from imunne.models import IMUNNE
 
-model = IMUNNE.load_from_checkpoint("path/to/model.ckpt", map_location="cpu")
+model = IMUNNE.load_from_checkpoint("lightning_logs/version_0/checkpoints/epoch=99-step=200.ckpt", map_location="cpu")
+model.eval()
 item = MRIDataset.from_config(sample_config("radial"), "sample_data", "testing")[0]
 batch = {key: item[key][None] for key in ("kspace", "smaps", "traj")}
 reconstruction = model(batch)  # [frames, 1, x, y], complex
@@ -97,7 +98,7 @@ On the shipped phantoms, after 100 epochs, summed squared error on a validation 
 | `radial` | 109 | 58 | 33 |
 | `perfusion` | 81 | 107 | 25 |
 
-These are a demonstration on two training scans of a simple phantom, not a performance claim. Paper results come from real data and the paper configurations.
+These are a demonstration on two training scans of a simple phantom, not a performance claim. The paper's results came from real data, and this package has not been checked against them.
 
 ## Tests
 
@@ -131,7 +132,7 @@ tests/
 
 ## Known limitations
 
-The configurations reproduce the code used for the paper, so these are documented rather than changed. Any fix would alter results.
+The configurations match the per-modality scripts this package replaced, so these are documented rather than changed. Any fix would alter results.
 
 - **Odd coil or frame counts on Cartesian data.** `DynFFT` shifts all axes, including coils and frames. This cancels for even counts but misaligns them by one for odd counts. See the expected failure in `tests/test_operators.py`.
 - **U-Net kernel axes.** Images reach the network as `[frames, x, y]`, while its kernels assume time comes last. The "spatial" `(3, 3, 1)` kernels therefore act on time and `x`, and the "temporal" `(1, 1, 3)` kernels act on `y`.

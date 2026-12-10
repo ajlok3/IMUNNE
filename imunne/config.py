@@ -155,13 +155,13 @@ SAMPLE_EPOCHS = 100
 SAMPLE_STEP_SIZES = {"gre": 0.15, "radial": 0.15, "perfusion": 0.9}
 
 
-def sample_config(name, **overrides):
-    """Configuration for the small phantom datasets in ``sample_data/``: a demo, not the paper's."""
+def sample_config(name, image_size=SAMPLE_IMAGE_SIZE, **overrides):
+    """Configuration for phantoms such as ``sample_data/``: a demo, not the paper's."""
     config = get_config(name)
-    crop = SAMPLE_IMAGE_SIZE // 4
+    crop = image_size // 4
     t = SAMPLE_STEP_SIZES[name]
     settings = dict(
-        image_size=SAMPLE_IMAGE_SIZE,
+        image_size=image_size,
         frame_range=None,
         t=t,
         t_schedule=None if config.t_schedule is None else (t, config.t_schedule[1]),

@@ -128,6 +128,11 @@ class NufftOperator(nn.Module):
         if traj is None:
             raise ValueError("NufftOperator needs a trajectory")
         kspace, smaps, traj = _single_scan(kspace), _single_scan(smaps), _single_scan(traj)
+        if smaps.shape[-1] != self.image_size:
+            raise ValueError(
+                f"the data has {smaps.shape[-1]} px images but the configuration expects "
+                f"{self.image_size}; for phantoms, pass the size to --image-size"
+            )
         if self.view_sharing:
             kspace, traj = construct_vs(kspace, traj, nspokes_p_frame=self.spokes_per_frame)
         n_samples, n_coils, n_frames, n_spokes = kspace.shape

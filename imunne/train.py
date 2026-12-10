@@ -2,6 +2,7 @@
 
     imunne-train --modality radial --model imunne --data-root /path/to/data
     imunne-train --modality gre --model imunne --sample    # the phantoms in sample_data/
+    imunne-train --modality gre --data-root my_data --image-size 128    # your own phantoms
 """
 import argparse
 from pathlib import Path
@@ -57,6 +58,11 @@ def build_parser():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--data-root", type=Path, help="folder holding the dataset folders")
     source.add_argument("--sample", action="store_true", help="use the phantoms in sample_data/")
+    parser.add_argument(
+        "--image-size", type=int,
+        help="use the demo configuration at this size, for phantoms from imunne-make-phantoms "
+             "(default: the paper configuration)",
+    )
     parser.add_argument("--lr", type=float, help="learning rate (default: from the modality)")
     parser.add_argument("--max-epochs", type=int, help="epochs (default: from the modality)")
     parser.add_argument("--accelerator", default="auto", help="auto, cpu or gpu")
@@ -65,17 +71,26 @@ def build_parser():
     parser.add_argument("--pretrained", type=Path, help="checkpoint to start from, for fine-tuning")
     parser.add_argument(
         "--vgg-weights", choices=["imagenet", "none"],
-        help="weights for the perceptual loss (default: imagenet; none with --sample, "
+        help="weights for the perceptual loss (default: imagenet; none for phantoms, "
              "which makes its perceptual numbers arbitrary but needs no download)",
     )
     return parser
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
-    config = sample_config(args.modality) if args.sample else get_config(args.modality)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.sample and args.image_size:
+        parser.error("--image-size applies to --data-root; sample_data/ has a fixed size")
+    if args.sample:
+        config = sample_config(args.modality)
+    elif args.image_size:
+        config = sample_config(args.modality, image_size=args.image_size)
+    else:
+        config = get_config(args.modality)
     root = SAMPLE_DATA if args.sample else args.data_root
-    weights = args.vgg_weights or ("none" if args.sample else "imagenet")
+    demo = args.sample or args.image_size
+    weights = args.vgg_weights or ("none" if demo else "imagenet")
 
     model = MODELS[args.model](config, lr=args.lr, vgg_weights=None if weights == "none" else weights)
     if args.pretrained:

@@ -7,6 +7,7 @@ import torch
 from imunne import train as train_module
 from imunne.config import Perceptual, get_config, sample_config
 from imunne.data.dataset import MRIDataset
+from imunne.data.phantom import write_dataset
 from imunne.losses import build_vgg, perceptual_loss
 from imunne.models import CUNet, IMUNNE, MODELS, convert_legacy_state_dict, load_pretrained
 from imunne.train import SAMPLE_DATA, make_loaders, make_trainer
@@ -217,6 +218,28 @@ def test_command_line_trains_on_the_sample_data(tmp_path, monkeypatch):
         "--num-workers", "0", "--max-epochs", "1", "--lr", "0.0005",
     ])
     assert (tmp_path / "lightning_logs").exists()
+
+
+def test_command_line_trains_on_generated_phantoms_of_any_size(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write_dataset(tmp_path / "phantoms", size=32, n_frames=8, n_coils=2, datasets=["GRE"])
+    train_module.main([
+        "--modality", "gre", "--data-root", str(tmp_path / "phantoms"), "--image-size", "32",
+        "--accelerator", "cpu", "--num-workers", "0", "--max-epochs", "1",
+    ])
+    assert (tmp_path / "lightning_logs").exists()
+
+
+def test_data_of_the_wrong_size_gives_a_clear_error():
+    model = IMUNNE(get_config("radial"), vgg_weights=None)  # the paper configuration expects 320
+    with pytest.raises(ValueError, match="48 px images.*expects 320"):
+        model(one_scan("radial"))
+
+
+def test_image_size_does_not_apply_to_the_fixed_sample_data(capsys):
+    with pytest.raises(SystemExit):
+        train_module.main(["--modality", "gre", "--sample", "--image-size", "64"])
+    assert "fixed size" in capsys.readouterr().err
 
 
 def test_command_line_needs_a_data_source(capsys):

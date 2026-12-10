@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,19 +7,19 @@ name = "imunne"
 version = "0.1.0.dev0"
 description = "Implicit unrolled network training for highly undersampled, multi-coil dynamic MRI reconstruction"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { file = "LICENSE" }
 dependencies = [
-    "numpy",
-    "torch>=2.0",
-    "torchvision",
-    "torchkbnufft",
-    "pytorch-lightning>=2.0",
+    "numpy>=2.5",
+    "torch>=2.15",
+    "torchvision>=0.29",
+    "torchkbnufft>=1.5.2",
+    "pytorch-lightning>=2.6",
 ]
 
 [project.optional-dependencies]
-viz = ["matplotlib", "ipywidgets", "ipython"]
-dev = ["pytest", "matplotlib"]
+viz = ["matplotlib>=3.11", "ipywidgets>=8.1", "ipython>=9"]
+dev = ["pytest>=9", "matplotlib>=3.11"]
 
 [project.scripts]
 imunne-train = "imunne.train:main"

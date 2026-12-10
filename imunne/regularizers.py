@@ -1,9 +1,8 @@
-import numpy as np
-import torch
-import torch.nn as nn
-from torch.linalg import eigh, eig
-from torch.nn import MSELoss
 from abc import ABC, abstractmethod
+
+import torch
+from torch.linalg import eig
+from torch.nn import MSELoss
 
 
 class Regularizer(ABC):
@@ -14,7 +13,7 @@ class Regularizer(ABC):
     '''
     
     def __init__(self, lmbda=0.001, mode='loss'):
-        super(Regularizer, self).__init__()
+        super().__init__()
         self.lmbda = lmbda
         self.mode = mode
         
@@ -96,7 +95,7 @@ class DL_Regularizer(Regularizer):
         L2 loss between two images, DL regularizer and target
     '''
     def __init__(self, cnn, lmbda=0.001, convert=True, mode='loss'):
-        super(DL_Regularizer,self).__init__(lmbda=lmbda, mode=mode)
+        super().__init__(lmbda=lmbda, mode=mode)
         self.cnn = cnn
         self.convert = convert
         

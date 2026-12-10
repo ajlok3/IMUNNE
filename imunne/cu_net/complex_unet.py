@@ -1,7 +1,9 @@
 import math
+
+import numpy as np
 import torch
 import torch.nn as nn
-import numpy as np
+
 import imunne.cu_net.complex_pytorch_functions as cpf
 import imunne.cu_net.complex_pytorch_layers as cpl
 
@@ -14,7 +16,7 @@ channel_attention = False
 class ECA(nn.Module):
     
     def __init__(self, gamma=2, b=1, c=2, dev='cpu'):
-        super(ECA, self).__init__()
+        super().__init__()
         # gamma, b: parameters of mapping function
         t = int(abs((math.log2(c) + b) / gamma))
         k = t if t % 2 else t + 1
@@ -41,7 +43,7 @@ class ConvBlock(nn.Module):
     """
     
     def __init__(self, dim, n_ch_in, n_ch_out, n_convs, sp_kernel_size=3, t_kernel_size=3, bias = False, dev='cpu'):
-        super(ConvBlock, self).__init__()
+        super().__init__()
 
         if dim==1:
             conv_op = nn.Conv1d
@@ -89,7 +91,7 @@ class ConvBlock(nn.Module):
             conv_block_list.insert(-1,cpl.ComplexLayerNorm3d([160//n_ch_out, 1280//n_ch_out, 1280//n_ch_out]))
             
         
-        for i in range(n_convs-1):
+        for _ in range(n_convs-1):
             conv_block_list.extend(
                 [conv_op(
                     n_ch_out, 
@@ -131,7 +133,7 @@ class ConvBlock(nn.Module):
 
 class Encoder(nn.Module):
     def __init__(self, dim, n_ch_in, n_enc_stages, n_convs_per_stage, n_filters, sp_kernel_size=3, t_kernel_size=3, bias = False, dev='cpu'):
-        super(Encoder, self).__init__()
+        super().__init__()
 
         n_ch_list = [n_ch_in]
         for ne in range(n_enc_stages):
@@ -170,7 +172,7 @@ class Encoder(nn.Module):
 
 class Decoder(nn.Module):
     def __init__(self, dim, n_ch_in,  n_dec_stages, n_convs_per_stage, n_filters, sp_kernel_size=3, t_kernel_size=3, bias=False, dev='cpu'):
-        super(Decoder, self).__init__()
+        super().__init__()
 
         n_ch_list = []
         for ne in range(n_dec_stages):
@@ -224,7 +226,7 @@ class Decoder(nn.Module):
 
 class Complex2DtUNet(nn.Module):
     def __init__(self, dim, n_ch_in=1, n_ch_out = 1, n_enc_stages=3, n_convs_per_stage=2, n_filters=8, sp_kernel_size=3, t_kernel_size=3, res_connection=False, bias=False, truncate_batch=True, dev='cpu'):
-        super(Complex2DtUNet, self).__init__()
+        super().__init__()
         self.truncate_batch = truncate_batch
         self.encoder = Encoder(dim, n_ch_in, n_enc_stages,  n_convs_per_stage, n_filters, sp_kernel_size=sp_kernel_size, t_kernel_size=t_kernel_size, bias = bias, dev=dev)
         self.decoder = Decoder(dim, n_filters*(2**(n_enc_stages-1)), n_enc_stages, n_convs_per_stage, n_filters*(n_enc_stages*2), sp_kernel_size=sp_kernel_size, t_kernel_size=t_kernel_size, bias=bias, dev=dev)

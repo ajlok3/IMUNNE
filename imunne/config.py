@@ -9,7 +9,6 @@ historical, and changing it may change results reproduced from the paper:
   ``val_combined_loss`` and ``combined_loss`` are not directly comparable.
 """
 from dataclasses import asdict, dataclass, replace
-from typing import Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -26,7 +25,7 @@ class ModelSettings:
 
     lr: float
     max_epochs: int
-    gradient_clip_val: Optional[float] = None
+    gradient_clip_val: float | None = None
 
 
 @dataclass(frozen=True)
@@ -37,7 +36,7 @@ class ModalityConfig:
     dataset: str  # folder under the data root
     trajectory: str  # "radial" or "cartesian"
     image_size: int
-    frame_range: Optional[Tuple[int, int]] = (5, 45)  # frames kept from each scan
+    frame_range: tuple[int, int] | None = (5, 45)  # frames kept from each scan
     crop_readout: int = 0  # readout samples and pixels removed per side when loading
     spokes_per_frame: int = 6  # only used by view sharing
 
@@ -48,9 +47,9 @@ class ModalityConfig:
     lmbda: float = 0.11  # blending weight; the residual update ignores it
     t: float = 1.3  # step size
     train_t_lmbda: bool = False  # learn t and lambda
-    t_schedule: Optional[Tuple[float, float]] = None  # (t, decay): iteration i uses t * decay**i
+    t_schedule: tuple[float, float] | None = None  # (t, decay): iteration i uses t * decay**i
     view_sharing: bool = False  # IMUNNE only; CU-Net always sees the acquired spokes
-    ttv_lmbda: Optional[float] = None  # temporal TV weight; None disables the regularizer
+    ttv_lmbda: float | None = None  # temporal TV weight; None disables the regularizer
     imunne_val_crop: int = 0
     imunne_val_perceptual: Perceptual = Perceptual("complex", 1e-4)
 
@@ -58,7 +57,7 @@ class ModalityConfig:
     cunet: ModelSettings = ModelSettings(lr=5e-4, max_epochs=500)
     vgg: str = "vgg16"  # CU-Net losses and IMUNNE validation; see IMUNNE_VGG below
     cunet_crop: int = 0
-    cunet_max_frames: Optional[int] = None
+    cunet_max_frames: int | None = None
     cunet_train_perceptual: Perceptual = Perceptual("magnitude", 1e-5)
     cunet_val_perceptual: Perceptual = Perceptual("complex", 1e-4)
 

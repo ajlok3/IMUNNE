@@ -118,7 +118,7 @@ def main():
         if done.returncode != 0:
             print(done.stderr[-3000:])
             raise SystemExit(f"{modality}/{model_name} failed")
-        line = next(l for l in done.stdout.splitlines() if l.startswith("RESULT"))
+        line = next(row for row in done.stdout.splitlines() if row.startswith("RESULT"))
         baseline[f"{modality}/{model_name}"] = json.loads(line[len("RESULT"):])
         entry = baseline[f"{modality}/{model_name}"]
         print(f"{modality}/{model_name}: loss {entry['loss_first']:.6g} -> {entry['loss_second']:.6g} "

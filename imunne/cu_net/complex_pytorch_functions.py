@@ -1,6 +1,7 @@
 import torch
 import torch.nn.functional as nn
 
+
 def _retrieve_elements_from_indices(tensor, indices):
     flattened_tensor = tensor.flatten(start_dim=-3)
     output = flattened_tensor.gather(dim=-1, index=indices.flatten(start_dim=-3)).view_as(indices)

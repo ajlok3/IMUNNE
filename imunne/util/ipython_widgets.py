@@ -1,9 +1,9 @@
-import torchvision
-import ipywidgets as widgets
-from IPython.display import display
-import torch
-from torchvision import transforms
 import io
+
+import ipywidgets as widgets
+import torch
+from IPython.display import display
+from torchvision import transforms
 
 # Define the image transform to convert Torch tensors to PIL images
 transform = transforms.ToPILImage()

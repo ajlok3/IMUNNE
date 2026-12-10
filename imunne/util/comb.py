@@ -1,5 +1,6 @@
 import torch
 
+
 def comb_display(cs_scaled, refs):
     comb = torch.concat([cs_scaled.squeeze()] + [ref.squeeze() for ref in refs], dim=1)
     err = torch.concat([torch.zeros_like(cs_scaled.squeeze())] + [ref.squeeze() - cs_scaled.squeeze() for ref in refs], dim=1)/0.3

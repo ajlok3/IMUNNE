@@ -9,7 +9,7 @@ from imunne.config import Perceptual, get_config, sample_config
 from imunne.data.dataset import MRIDataset
 from imunne.data.phantom import write_dataset
 from imunne.losses import build_vgg, perceptual_loss
-from imunne.models import CUNet, IMUNNE, MODELS, convert_legacy_state_dict, load_pretrained
+from imunne.models import IMUNNE, MODELS, CUNet, convert_legacy_state_dict, load_pretrained
 from imunne.train import SAMPLE_DATA, make_loaders, make_trainer
 
 CASES = [(m, n) for m in ("gre", "radial", "perfusion") for n in ("imunne", "cunet")]

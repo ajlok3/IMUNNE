@@ -9,7 +9,6 @@ Both operators follow the same life cycle::
 """
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
-from typing import Optional
 
 import torch
 import torch.fft as fft
@@ -106,8 +105,8 @@ class Measurement:
 
     kdata: torch.Tensor
     smaps: torch.Tensor
-    traj: Optional[torch.Tensor] = None
-    dcomp: Optional[torch.Tensor] = None
+    traj: torch.Tensor | None = None
+    dcomp: torch.Tensor | None = None
 
 
 class NufftOperator(nn.Module):

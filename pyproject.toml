@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=84"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "imunne"
+version = "0.1.0.dev0"
+description = "Implicit unrolled network training for highly undersampled, multi-coil dynamic MRI reconstruction"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+dependencies = [
+    "numpy>=2.5",
+    "torch>=2.15",
+    "torchvision>=0.29",
+    "torchkbnufft>=1.5.2",
+    "pytorch-lightning>=2.6",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.11", "ipywidgets>=8.1", "ipython>=9"]
+dev = ["pytest>=9", "matplotlib>=3.11"]
+
+[project.scripts]
+imunne-train = "imunne.train:main"
+imunne-make-phantoms = "imunne.data.phantom:main"
+
+[tool.setuptools.packages.find]
+include = ["imunne*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "slow: full-size regression runs against the recorded legacy baseline",
+]
+filterwarnings = [
+    "ignore:.*torch.jit.script.*:FutureWarning",
+]

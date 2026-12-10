@@ -20,7 +20,7 @@ pip install -e ".[dev]"
 imunne-train --modality radial --model imunne --sample --accelerator cpu
 ```
 
-This trains for 100 epochs, which takes about a minute or two on a laptop CPU. Metrics and checkpoints go to `lightning_logs/version_N/`. A checkpoint is saved after each validation, which runs every 10 epochs, so a run of fewer than 10 epochs saves none.
+This trains for 100 epochs, which takes about a minute or two on a laptop CPU. Metrics and checkpoints go to `lightning_logs/version_N/`. The checkpoint of the latest epoch is kept, so any run leaves one.
 
 To reconstruct a scan with a trained model:
 

@@ -279,3 +279,20 @@ def test_imunne_beats_the_baseline_on_an_unseen_scan(modality, tmp_path):
 
     assert results["imunne"] < gridding, results
     assert results["imunne"] < results["cunet"], results
+
+
+def test_a_run_shorter_than_the_validation_interval_leaves_a_loadable_checkpoint(tmp_path):
+    fit("radial", "imunne", 2, tmp_path)
+    saved = list(tmp_path.rglob("*.ckpt"))
+    assert [path.name for path in saved] == ["epoch=1-step=4.ckpt"]
+    IMUNNE.load_from_checkpoint(saved[0], map_location="cpu")
+
+
+def test_only_the_latest_checkpoint_is_kept_across_a_validation(tmp_path):
+    fit("radial", "cunet", 11, tmp_path)
+    assert [path.name for path in tmp_path.rglob("*.ckpt")] == ["epoch=10-step=22.ckpt"]
+
+
+def test_checkpointing_can_be_turned_off(tmp_path):
+    fit("radial", "cunet", 1, tmp_path, enable_checkpointing=False)
+    assert not list(tmp_path.rglob("*.ckpt"))

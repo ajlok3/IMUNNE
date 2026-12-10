@@ -8,7 +8,7 @@ import argparse
 from pathlib import Path
 
 import pytorch_lightning as pl
-from pytorch_lightning.callbacks import LearningRateMonitor
+from pytorch_lightning.callbacks import LearningRateMonitor, ModelCheckpoint
 from torch.utils.data import DataLoader
 
 from imunne.config import CONFIGS, get_config, sample_config
@@ -32,6 +32,10 @@ def make_loaders(config, root, num_workers=2, pin_memory=False):
 def make_trainer(config, model_name, max_epochs=None, accelerator="auto", devices="auto", **kwargs):
     """A Trainer with the modality's settings; ``kwargs`` override or extend them."""
     settings = getattr(config, model_name)
+    callbacks = [LearningRateMonitor(logging_interval="step")]
+    if kwargs.get("enable_checkpointing", True):
+        # Lightning's default saves after validation, so shorter runs would save nothing.
+        callbacks.append(ModelCheckpoint(save_on_train_epoch_end=True))
     arguments = dict(
         accelerator=accelerator,
         devices=devices,
@@ -40,7 +44,7 @@ def make_trainer(config, model_name, max_epochs=None, accelerator="auto", device
         accumulate_grad_batches=config.accumulate_grad_batches,
         check_val_every_n_epoch=config.check_val_every_n_epoch,
         log_every_n_steps=1,
-        callbacks=[LearningRateMonitor(logging_interval="step")],
+        callbacks=callbacks,
         inference_mode=False,  # validating IMUNNE differentiates inside the solver
     )
     arguments.update(kwargs)

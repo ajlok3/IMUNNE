@@ -2,8 +2,8 @@ import math
 import torch
 import torch.nn as nn
 import numpy as np
-import cu_net.complex_pytorch_functions as cpf
-import cu_net.complex_pytorch_layers as cpl
+import imunne.cu_net.complex_pytorch_functions as cpf
+import imunne.cu_net.complex_pytorch_layers as cpl
 
 pad_mode_global = 'circular'
 batch_norm = False

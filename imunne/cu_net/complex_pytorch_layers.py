@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from cu_net.complex_pytorch_functions import complex_max_pool2d, complex_avg_pool2d, complex_relu, complex_lrelu
+from imunne.cu_net.complex_pytorch_functions import complex_max_pool2d, complex_avg_pool2d, complex_relu, complex_lrelu
 
 def apply_complex(fr, fi, x, dtype = torch.complex64):
     return (fr(x.real)-fi(x.imag)).type(dtype) \

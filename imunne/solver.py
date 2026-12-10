@@ -119,7 +119,7 @@ class CompressedSensing(nn.Module):
         Args:
             *args: further regularizer arguments after the image.
             n_iter: iterations; ``0`` or ``None`` iterates until the line-search loss drops
-                below ``eps``.
+                below ``eps``, then returns the image from before that step.
             t_forward: step size for this call, overriding the module's ``t``.
             differentiable: keep the graph (see ``truncate_comp_graph``) so the result can be
                 backpropagated into the network and any trainable ``t`` and ``lambda``.
@@ -147,7 +147,8 @@ class CompressedSensing(nn.Module):
             differentiable_iteration = differentiable and (
                 not self.truncate_comp_graph or i == n_iter - 1
             )
-            im_grad, = auto_grad(outputs=loss, inputs=image, create_graph=differentiable_iteration)
+            with self.operator.gradient_context(differentiable_iteration):
+                im_grad, = auto_grad(outputs=loss, inputs=image, create_graph=differentiable_iteration)
 
             for reg in self.regs:
                 if reg.mode == "grad":

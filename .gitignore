@@ -139,3 +139,6 @@ interesting_logs/
 *.h5
 *.csv
 OCMR/
+
+# Small synthetic phantoms shipped for trying the code; everything else stays out of git.
+!sample_data/**/*.pt

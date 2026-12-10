@@ -29,8 +29,9 @@ def make_loaders(config, root, num_workers=2, pin_memory=False):
 
 
 def make_trainer(config, model_name, max_epochs=None, accelerator="auto", devices="auto", **kwargs):
+    """A Trainer with the modality's settings; ``kwargs`` override or extend them."""
     settings = getattr(config, model_name)
-    return pl.Trainer(
+    arguments = dict(
         accelerator=accelerator,
         devices=devices,
         max_epochs=settings.max_epochs if max_epochs is None else max_epochs,
@@ -40,8 +41,9 @@ def make_trainer(config, model_name, max_epochs=None, accelerator="auto", device
         log_every_n_steps=1,
         callbacks=[LearningRateMonitor(logging_interval="step")],
         inference_mode=False,  # validating IMUNNE differentiates inside the solver
-        **kwargs,
     )
+    arguments.update(kwargs)
+    return pl.Trainer(**arguments)
 
 
 def _parse_devices(value):

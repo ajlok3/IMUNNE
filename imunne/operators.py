@@ -7,6 +7,7 @@ Both operators follow the same life cycle::
     op.load(measurement)                            # bind the data for data_fidelity()
     loss = op.data_fidelity(image)
 """
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Optional
 
@@ -89,6 +90,16 @@ class DyniFFT(nn.Module):
         return torch.sum(out, dim=1)
 
 
+@contextmanager
+def _single_threaded():
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(threads)
+
+
 @dataclass
 class Measurement:
     """One scan, without batch dimension, in the layout its operator expects."""
@@ -131,6 +142,15 @@ class NufftOperator(nn.Module):
     def load(self, m):
         self.measurement = m
 
+    def gradient_context(self, create_graph):
+        """Context for differentiating :meth:`data_fidelity`.
+
+        torchkbnufft's adjoint accumulates in place from forked threads, into chunks of one
+        tensor. Autograd cannot track that safely, so building a graph through it fails at
+        random ("leaf Variable ... in-place operation") unless it runs on a single thread.
+        """
+        return _single_threaded() if create_graph else nullcontext()
+
     def data_fidelity(self, image):
         """Summed squared k-space error whose *gradient* is density-compensated.
 
@@ -169,6 +189,10 @@ class CartesianOperator(nn.Module):
     def load(self, m):
         self.measurement = m
         self.forward_op.load_data(m.smaps, m.kdata != 0)
+
+    def gradient_context(self, create_graph):
+        """Context for differentiating :meth:`data_fidelity`; the FFT needs nothing special."""
+        return nullcontext()
 
     def data_fidelity(self, image):
         ksp_new = self.forward_op(image)

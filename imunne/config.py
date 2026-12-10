@@ -147,21 +147,30 @@ def get_config(name, **overrides):
 
 
 SAMPLE_IMAGE_SIZE = 48
+SAMPLE_LR = 1e-3
+SAMPLE_EPOCHS = 100
+# Step sizes inside the stability limit of the data-consistency step on the phantoms (t < 2/L,
+# with L about 10 for radial and 2 for Cartesian data). The paper configurations above are beyond
+# that limit on the phantoms, which only stays bounded for a few unrolled iterations.
+SAMPLE_STEP_SIZES = {"gre": 0.15, "radial": 0.15, "perfusion": 0.9}
 
 
 def sample_config(name, **overrides):
-    """Configuration matching the small phantom datasets in ``sample_data/``."""
+    """Configuration for the small phantom datasets in ``sample_data/``: a demo, not the paper's."""
     config = get_config(name)
     crop = SAMPLE_IMAGE_SIZE // 4
+    t = SAMPLE_STEP_SIZES[name]
     settings = dict(
         image_size=SAMPLE_IMAGE_SIZE,
         frame_range=None,
+        t=t,
+        t_schedule=None if config.t_schedule is None else (t, config.t_schedule[1]),
         imunne_val_crop=crop if config.imunne_val_crop else 0,
         cunet_crop=crop if config.cunet_crop else 0,
         accumulate_grad_batches=1,
-        check_val_every_n_epoch=1,
-        imunne=replace(config.imunne, max_epochs=20),
-        cunet=replace(config.cunet, max_epochs=20),
+        check_val_every_n_epoch=10,
+        imunne=replace(config.imunne, lr=SAMPLE_LR, max_epochs=SAMPLE_EPOCHS),
+        cunet=replace(config.cunet, lr=SAMPLE_LR, max_epochs=SAMPLE_EPOCHS),
     )
     settings.update(overrides)
     return replace(config, **settings)

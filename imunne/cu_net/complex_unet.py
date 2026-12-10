@@ -145,6 +145,7 @@ class Encoder(nn.Module):
                 n_convs_per_stage, 
                 sp_kernel_size=sp_kernel_size,
                 t_kernel_size=t_kernel_size,
+                bias=bias,
                 dev=dev
             ) for i in range(len(n_ch_list)-1)])
 

@@ -58,7 +58,7 @@ class _ReconstructionModule(pl.LightningModule):
         return operator.prepare(batch["kspace"], batch["smaps"], batch.get("traj"))
 
     def _log(self, name, value):
-        self.log(name, value, on_step=True, on_epoch=True)
+        self.log(name, value, on_step=True, on_epoch=True, batch_size=1)
 
     def _with_scheduler(self, optimizer):
         return {"optimizer": optimizer, "lr_scheduler": StepLR(optimizer, step_size=30, gamma=0.95)}
@@ -223,17 +223,17 @@ class CUNet(_ReconstructionModule):
 MODELS = {"imunne": IMUNNE, "cunet": CUNet}
 
 # Buffers the operators recompute from the image size, and names changed by the consolidation.
-_DERIVED_PREFIXES = ("pre_transform.", "cs.forward_op.", "cs.adj_op.")
+_DERIVED_PREFIXES = ("pre_transform.", "cs.forward_op.", "cs.adj_op.", "cs.operator.", "operator.")
 _RENAMED_PREFIXES = {"vgg16.": "vgg.", "vgg19.": "vgg."}
-_OPERATOR_BUFFERS = (".forward_op.", ".adj_op.", "operator.forward_op.", "operator.adj_op.")
+_OPERATOR_BUFFERS = (".forward_op.", ".adj_op.")
 
 
 def convert_legacy_state_dict(state_dict, model=None):
     """Translate a checkpoint from before the consolidation to the current names.
 
     Operator buffers are dropped because they are recomputed from the image size. If ``model``
-    is given, a ``cs.t`` it does not have is dropped too: modalities with a fixed step size
-    stored that value but never read it.
+    is given, step-size parameters it does not have are dropped too: modalities with a fixed
+    step size stored ``cs.t`` but never read it, and fine-tuning crosses between modalities.
     """
     converted = {}
     for key, value in state_dict.items():
@@ -243,8 +243,11 @@ def convert_legacy_state_dict(state_dict, model=None):
             if key.startswith(old):
                 key = new + key[len(old):]
         converted[key] = value
-    if model is not None and "cs.t" not in model.state_dict():
-        converted.pop("cs.t", None)
+    if model is not None:
+        own = model.state_dict()
+        for key in ("cs.t", "t", "t_decay"):  # step-size parameters of another modality
+            if key not in own:
+                converted.pop(key, None)
     return converted
 
 

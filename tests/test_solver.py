@@ -2,6 +2,7 @@ import pytest
 import torch
 import torch.nn as nn
 
+import imunne.solver as solver_module
 from imunne.data.phantom import cartesian_scan, radial_scan
 from imunne.operators import CartesianOperator, NufftOperator
 from imunne.regularizers import DL_Regularizer, TTV_Regularizer
@@ -198,3 +199,81 @@ def test_ttv_penalises_change_over_time_only():
     moving = static.clone()
     moving[2:] = 2.0
     assert regularizer.loss_fct(moving).item() == pytest.approx(64.0, abs=1e-2)
+
+
+def _param_gradients(solver, x0, **kwargs):
+    solver.zero_grad()
+    solver(n_iter=1, x0=x0.clone(), differentiable=True, **kwargs).abs().sum().backward()
+    return {name: p.grad.clone() for name, p in solver.named_parameters() if p.grad is not None}
+
+
+def radial_problem():
+    scan = radial_scan(SIZE, FRAMES, n_spokes=6, n_coils=2, seed=2)
+    op = NufftOperator(SIZE)
+    m = op.prepare(scan["kspace"][None], scan["smaps"][None], scan["traj"][None])
+    x0 = op.adjoint(m)
+    op.load(m)
+    return scan, op, x0
+
+
+@pytest.mark.parametrize("problem", [cartesian_problem, radial_problem])
+@pytest.mark.parametrize("rule", ["blend", "residual"])
+@pytest.mark.parametrize("train_step", [False, True])
+def test_skipping_the_graph_through_the_data_gradient_keeps_gradients_identical(
+    monkeypatch, problem, rule, train_step
+):
+    torch.manual_seed(0)
+    _, op, x0 = problem()
+    if rule == "residual" and train_step:
+        pytest.skip("the residual rule has no lambda to train")
+    solver = make_solver(op, update_rule=rule, train_t_lmbda=train_step)
+
+    seen = []
+    real_grad = solver_module.auto_grad
+
+    def spy(*args, create_graph=False, **kwargs):
+        seen.append(create_graph)
+        return real_grad(*args, create_graph=create_graph, **kwargs)
+
+    monkeypatch.setattr(solver_module, "auto_grad", spy)
+    without_graph = _param_gradients(solver, x0)
+    assert seen == [False]
+
+    monkeypatch.setattr(CompressedSensing, "_gradient_needs_graph", lambda self, image: True)
+    with_graph = _param_gradients(solver, x0)
+    assert seen == [False, True]
+
+    assert without_graph
+    assert without_graph.keys() == with_graph.keys()
+    for name, gradient in without_graph.items():
+        assert torch.equal(gradient, with_graph[name]), name
+
+
+def test_a_network_inside_the_loss_still_gets_its_gradient_from_the_data_step():
+    torch.manual_seed(0)
+    _, op, x0 = cartesian_problem()
+    cnn = Scale()
+    solver = CompressedSensing(
+        op, regs=[DL_Regularizer(cnn=cnn, lmbda=0.2, convert=False, mode="loss")],
+        lmbda=0, truncate_comp_graph=True, update_t=False, t=0.3,
+    )
+    solver(n_iter=1, x0=x0.clone(), differentiable=True).abs().sum().backward()
+    assert cnn.scale.grad is not None and cnn.scale.grad.abs().sum() > 0
+
+
+def test_untruncated_gradient_includes_the_path_through_the_data_gradient():
+    """The second-order term: earlier iterations change the data gradient of later ones."""
+    torch.manual_seed(0)
+    _, op, x0 = cartesian_problem()
+    cnn = Scale()
+    solver = make_solver(op, cnn, truncate_comp_graph=False)
+
+    def output(value):
+        cnn.scale.data.fill_(value)
+        return solver(n_iter=3, x0=x0.clone(), differentiable=True).abs().sum()
+
+    output(0.5).backward()
+    exact = cnn.scale.grad.item()
+    step = 1e-2
+    numeric = (output(0.5 + step).item() - output(0.5 - step).item()) / (2 * step)
+    assert exact == pytest.approx(numeric, rel=1e-2)

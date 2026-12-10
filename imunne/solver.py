@@ -95,6 +95,15 @@ class CompressedSensing(nn.Module):
             loss = loss + self.operator.data_fidelity(image)
         return loss
 
+    def _gradient_needs_graph(self, image):
+        """Whether the gradient of the loss can depend on anything trainable.
+
+        From a leaf image, it can only do so through a network inside the loss itself.
+        """
+        return not image.is_leaf or any(
+            reg.mode == "loss" and getattr(reg, "cnn", None) is not None for reg in self.regs
+        )
+
     def _apply_update(self, image, delta_m, t, loss_args):
         """One image update. Learned regularizers see the image from before the step."""
         learned_terms = [
@@ -147,8 +156,9 @@ class CompressedSensing(nn.Module):
             differentiable_iteration = differentiable and (
                 not self.truncate_comp_graph or i == n_iter - 1
             )
-            with self.operator.gradient_context(differentiable_iteration):
-                im_grad, = auto_grad(outputs=loss, inputs=image, create_graph=differentiable_iteration)
+            create_graph = differentiable_iteration and self._gradient_needs_graph(image)
+            with self.operator.gradient_context(create_graph):
+                im_grad, = auto_grad(outputs=loss, inputs=image, create_graph=create_graph)
 
             for reg in self.regs:
                 if reg.mode == "grad":
